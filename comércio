@@ -1,0 +1,2539 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EventFlow PDV — Branco & Preto</title>
+    <script>
+        /* ============================================================================
+           CONFIGURAÇÃO DO BANCO DE DADOS (BACK-END)
+           Cole sua URL e sua Chave Pública (Anon Key) diretamente aqui no topo:
+           ============================================================================ */
+        const BACKEND_DB_CONFIG = {
+            url: '',          // Ex: 'https://seu-projeto.supabase.co'
+            publicKey: '',    // Ex: 'eyJhbGciOiJIUzI1NiIsInR5cCI6...'
+            storeId: 'loja_principal'
+        };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================
+           DESIGN SYSTEM — BRANCO COM DETALHES PRETOS
+           ========================================= */
+        :root {
+            --bg-main: #ffffff;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f4f4f5;
+            --bg-hover: #e4e4e7;
+            --border-subtle: #e4e4e7;
+            --border-strong: #18181b;
+            --ink-primary: #09090b;
+            --ink-secondary: #52525b;
+            --ink-muted: #71717a;
+            --accent-black: #09090b;
+            --accent-black-ink: #ffffff;
+            --radius-xl: 18px;
+            --radius-lg: 14px;
+            --radius-md: 10px;
+            --radius-sm: 8px;
+            --nav-height-mobile: 68px;
+            --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.04);
+            --shadow-strong: 0 8px 24px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--ink-primary);
+            line-height: 1.45;
+            min-height: 100vh;
+            padding-bottom: calc(var(--nav-height-mobile) + 24px);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input, select {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        /* =========================================
+           CABEÇALHO & NAVEGAÇÃO
+           ========================================= */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 2px solid var(--accent-black);
+        }
+
+        .header-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            letter-spacing: -0.03em;
+            color: var(--ink-primary);
+            background: transparent;
+            border: 1.5px solid transparent;
+            border-radius: 12px;
+            padding: 4px 10px 4px 4px;
+            text-align: left;
+            transition: all 0.15s ease;
+        }
+
+        .brand:hover {
+            background: var(--bg-subtle);
+            border-color: var(--border-strong);
+        }
+
+        .brand-text-wrap {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+        }
+
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .brand-subtitle {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--ink-secondary);
+            letter-spacing: 0;
+        }
+
+        .brand-edit-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-strong);
+            color: var(--ink-primary);
+            padding: 1px 6px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .brand-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .desktop-nav {
+            display: none;
+            align-items: center;
+            gap: 6px;
+        }
+
+        @media (min-width: 768px) {
+            body {
+                padding-bottom: 32px;
+            }
+            .desktop-nav {
+                display: flex;
+            }
+        }
+
+        .nav-tab {
+            background: transparent;
+            border: 1.5px solid transparent;
+            color: var(--ink-secondary);
+            font-weight: 700;
+            font-size: 0.88rem;
+            padding: 8px 14px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .nav-tab:hover {
+            color: var(--ink-primary);
+            background: var(--bg-subtle);
+        }
+
+        .nav-tab.active {
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+            border-color: var(--accent-black);
+        }
+
+        .debt-pill-count {
+            background: #ffffff;
+            color: #09090b;
+            border: 1.5px solid #09090b;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 99px;
+        }
+
+        .mobile-bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--nav-height-mobile);
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-top: 2px solid var(--accent-black);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            z-index: 45;
+            padding: 4px 6px;
+        }
+
+        @media (min-width: 768px) {
+            .mobile-bottom-nav {
+                display: none;
+            }
+        }
+
+        .mobile-nav-btn {
+            background: transparent;
+            border: none;
+            color: var(--ink-secondary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .mobile-nav-btn.active {
+            color: var(--ink-primary);
+            background: var(--bg-subtle);
+            font-weight: 800;
+        }
+
+        .mobile-nav-badge {
+            position: absolute;
+            top: 4px;
+            right: 22%;
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+            font-size: 0.65rem;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 99px;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .view-section {
+            display: none;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        .pdv-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .category-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .category-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 2px 0;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .cat-chip-group {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-strong);
+            border-radius: 99px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .cat-chip-group.active {
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+        }
+
+        .cat-chip-btn {
+            background: transparent;
+            border: none;
+            padding: 8px 14px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .cat-del-btn {
+            background: transparent;
+            border: none;
+            border-left: 1px solid rgba(120, 120, 120, 0.3);
+            padding: 8px 10px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            opacity: 0.75;
+        }
+
+        .cat-del-btn:hover {
+            opacity: 1;
+        }
+
+        .btn-new-cat {
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+            border: 1.5px solid var(--accent-black);
+            border-radius: 99px;
+            padding: 8px 14px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .btn-new-cat:active {
+            transform: scale(0.97);
+        }
+
+        /* =========================================
+           COMANDA (LOGO ABAIXO DAS CATEGORIAS)
+           ========================================= */
+        .comanda-panel {
+            background: var(--bg-surface);
+            border: 2px solid var(--accent-black);
+            border-radius: var(--radius-xl);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: var(--shadow-strong);
+        }
+
+        .comanda-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .comanda-title {
+            font-size: 1.02rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .comanda-count-badge {
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 99px;
+        }
+
+        .btn-clear-cart {
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-strong);
+            color: var(--ink-primary);
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .btn-clear-cart:hover {
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+        }
+
+        .comanda-empty-bar {
+            background: var(--bg-subtle);
+            border: 1.5px dashed var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--ink-secondary);
+        }
+
+        .comanda-body {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            border-top: 1.5px solid var(--border-subtle);
+            padding-top: 12px;
+        }
+
+        @media (min-width: 820px) {
+            .comanda-body {
+                grid-template-columns: 1.25fr 1fr;
+                align-items: start;
+            }
+        }
+
+        .cart-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .cart-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            padding: 9px 12px;
+            border-radius: var(--radius-md);
+        }
+
+        .cart-row-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .cart-row-name {
+            font-size: 0.88rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cart-row-sub {
+            font-size: 0.78rem;
+            color: var(--ink-secondary);
+            font-weight: 600;
+        }
+
+        .qty-stepper {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-strong);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .qty-btn {
+            background: transparent;
+            border: none;
+            color: var(--ink-primary);
+            width: 32px;
+            height: 32px;
+            font-size: 1rem;
+            font-weight: 800;
+            display: grid;
+            place-items: center;
+        }
+
+        .qty-btn:active {
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+        }
+
+        .qty-val {
+            min-width: 24px;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 800;
+        }
+
+        .comanda-checkout-box {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: var(--bg-subtle);
+            border: 1.5px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            padding: 12px;
+        }
+
+        .checkout-row-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .checkout-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        @media (min-width: 520px) {
+            .checkout-row-3 {
+                grid-template-columns: 1.2fr 1fr 0.8fr;
+            }
+        }
+
+        .total-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 4px 2px;
+            border-top: 1.5px dashed var(--border-strong);
+        }
+
+        .total-label {
+            font-size: 0.84rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--ink-secondary);
+        }
+
+        .total-amount {
+            font-size: 1.3rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+
+        .catalog-header-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-secondary);
+        }
+
+        .catalog-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        @media (min-width: 640px) {
+            .catalog-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (min-width: 960px) {
+            .catalog-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .catalog-card {
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            padding: 15px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 126px;
+            position: relative;
+            box-shadow: var(--shadow-card);
+            transition: transform 0.1s ease, background-color 0.12s ease;
+        }
+
+        .catalog-card:active {
+            transform: scale(0.97);
+            background: var(--bg-subtle);
+        }
+
+        .catalog-card.in-cart {
+            border-width: 2.5px;
+            background: var(--bg-subtle);
+        }
+
+        .catalog-card.out-of-stock {
+            opacity: 0.45;
+            border-style: dashed;
+            pointer-events: none;
+        }
+
+        .card-in-cart-badge {
+            position: absolute;
+            top: -9px;
+            right: 12px;
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 2px 9px;
+            border-radius: 99px;
+        }
+
+        .card-cat {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-secondary);
+            font-weight: 700;
+        }
+
+        .card-name {
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: var(--ink-primary);
+            margin: 5px 0 12px;
+            line-height: 1.25;
+        }
+
+        .card-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .card-price {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--ink-primary);
+        }
+
+        .card-stock {
+            font-size: 0.75rem;
+            color: var(--ink-primary);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+
+        /* =========================================
+           COMPONENTES COMPARTILHADOS
+           ========================================= */
+        .surface-card {
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-strong);
+            border-radius: var(--radius-xl);
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .section-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .section-heading {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 720px) {
+            .form-grid-6 {
+                grid-template-columns: 1.4fr 1fr 0.9fr 0.9fr 0.8fr auto;
+                align-items: end;
+            }
+            .form-grid-5 {
+                grid-template-columns: 1.4fr 1fr 1fr 0.9fr auto;
+                align-items: end;
+            }
+            .form-grid-4 {
+                grid-template-columns: 1.6fr 1fr 1fr auto;
+                align-items: end;
+            }
+            .form-grid-3 {
+                grid-template-columns: 1.5fr 1fr auto;
+                align-items: end;
+            }
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--ink-secondary);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        input, select {
+            width: 100%;
+            min-height: 44px;
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--ink-primary);
+            outline: none;
+            transition: box-shadow 0.15s ease;
+        }
+
+        input::placeholder {
+            color: var(--ink-muted);
+            font-weight: 500;
+        }
+
+        input:focus, select:focus {
+            box-shadow: 0 0 0 3px rgba(9, 9, 11, 0.14);
+        }
+
+        .btn {
+            min-height: 44px;
+            padding: 10px 18px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 0.9rem;
+            border: 1.5px solid var(--accent-black);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-black {
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+        }
+
+        .btn-black:hover {
+            background: #27272a;
+        }
+
+        .btn-outline {
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            border: 1.5px solid var(--border-strong);
+        }
+
+        .btn-outline:hover {
+            background: var(--bg-subtle);
+        }
+
+        .btn-sm {
+            min-height: 36px;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            border-radius: 8px;
+        }
+
+        /* =========================================
+           LISTAS DE PRODUTOS (ESTOQUE/CUSTO), CLIENTES E FINANÇAS
+           ========================================= */
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .list-row {
+            background: var(--bg-subtle);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .list-row.debt-highlight {
+            background: #ffffff;
+            border: 2px solid var(--accent-black);
+        }
+
+        .row-main {
+            flex: 1;
+            min-width: 190px;
+        }
+
+        .row-title {
+            font-weight: 800;
+            font-size: 0.96rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .row-meta {
+            font-size: 0.82rem;
+            color: var(--ink-secondary);
+            margin-top: 3px;
+            font-weight: 500;
+        }
+
+        .row-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mono-tag {
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 6px;
+            border: 1.5px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .mono-tag.filled {
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+        }
+
+        .cost-subtotal-box {
+            text-align: right;
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-strong);
+            border-radius: 10px;
+            padding: 6px 12px;
+        }
+
+        .cost-subtotal-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--ink-secondary);
+            letter-spacing: 0.04em;
+        }
+
+        .cost-subtotal-value {
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: var(--ink-primary);
+        }
+
+        .segmented-filter {
+            display: inline-flex;
+            background: var(--bg-subtle);
+            border: 1.5px solid var(--border-strong);
+            border-radius: 10px;
+            padding: 3px;
+            gap: 4px;
+        }
+
+        .seg-btn {
+            background: transparent;
+            border: none;
+            color: var(--ink-secondary);
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 7px 12px;
+            border-radius: 7px;
+            min-height: 36px;
+        }
+
+        .seg-btn.active {
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+        }
+
+        /* =========================================
+           MÉTRICAS FINANCEIRAS & RESUMO DE ESTOQUE
+           ========================================= */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        @media (min-width: 760px) {
+            .metrics-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            .metrics-grid-3 {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .metric-card {
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .metric-card.primary-black {
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+        }
+
+        .metric-label {
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-secondary);
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .metric-card.primary-black .metric-label {
+            color: #d4d4d8;
+        }
+
+        .metric-value {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+
+        /* =========================================
+           MODAL (NOVA CATEGORIA / QUITAR DÍVIDA) & TOAST
+           ========================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 9, 11, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 80;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-surface);
+            border: 2px solid var(--accent-black);
+            border-radius: var(--radius-xl);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: var(--shadow-strong);
+        }
+
+        .quick-pct-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .settle-summary-box {
+            background: var(--bg-subtle);
+            border: 1.5px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .settle-input-lg {
+            font-size: 1.25rem;
+            font-weight: 800;
+            min-height: 50px;
+            text-align: right;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(var(--nav-height-mobile) + 16px);
+            transform: translateX(-50%) translateY(16px);
+            background: var(--accent-black);
+            color: var(--accent-black-ink);
+            padding: 11px 18px;
+            border-radius: 12px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            box-shadow: var(--shadow-strong);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.2s ease;
+            z-index: 95;
+            white-space: nowrap;
+            max-width: 92vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        @media (min-width: 768px) {
+            .toast {
+                bottom: 24px;
+            }
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .empty-box {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--ink-muted);
+            border: 1.5px dashed var(--border-strong);
+            border-radius: var(--radius-lg);
+            font-size: 0.9rem;
+            font-weight: 600;
+            background: var(--bg-subtle);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =========================================
+         CABEÇALHO E NAVEGAÇÃO DESKTOP
+         ========================================= -->
+    <header class="app-header">
+        <div class="header-inner">
+            <button type="button" class="brand" onclick="openStoreModal()" title="Clique para personalizar o nome da loja">
+                <div class="brand-mark">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </div>
+                <div class="brand-text-wrap">
+                    <div class="brand-title-row">
+                        <span id="header-store-name">EventFlow</span>
+                        <span class="brand-edit-badge">Editar</span>
+                    </div>
+                    <span class="brand-subtitle" id="header-store-subtitle" style="display:none;"></span>
+                </div>
+            </button>
+
+            <nav class="desktop-nav" aria-label="Navegação principal">
+                <button class="nav-tab active" data-view="vendas" onclick="switchView('vendas')">
+                    Vendas
+                </button>
+                <button class="nav-tab" data-view="produtos" onclick="switchView('produtos')">
+                    Produtos & Estoque
+                </button>
+                <button class="nav-tab" data-view="clientes" onclick="switchView('clientes')">
+                    Clientes
+                    <span class="debt-pill-count" id="desktop-debt-count" style="display:none;">0</span>
+                </button>
+                <button class="nav-tab" data-view="financas" onclick="switchView('financas')">
+                    Finanças
+                </button>
+            </nav>
+
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button class="btn btn-outline btn-sm" onclick="resetDemoData()" title="Restaurar dados de exemplo">
+                    Resetar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- =========================================
+             ABA 1: VENDAS (CATEGORIAS -> COMANDA -> CATÁLOGO)
+             ========================================= -->
+        <section id="view-vendas" class="view-section active">
+            <div class="pdv-stack">
+
+                <!-- 1. Barra de Categorias (Adicionar & Excluir direto na tela inicial) -->
+                <div class="category-toolbar">
+                    <div class="category-bar" id="pdv-categories">
+                        <!-- Renderizado via JS -->
+                    </div>
+                    <button type="button" class="btn-new-cat" onclick="openCategoryModal()">
+                        + Categoria
+                    </button>
+                </div>
+
+                <!-- 2. Comanda (Logo abaixo das categorias) -->
+                <div class="comanda-panel" id="comanda-panel">
+                    <div class="comanda-header">
+                        <div class="comanda-title">
+                            <span>Comanda Atual</span>
+                            <span class="comanda-count-badge" id="comanda-items-count">0 itens</span>
+                        </div>
+                        <button type="button" class="btn-clear-cart" id="btn-clear-cart" onclick="clearCart()" style="display:none;">
+                            Limpar
+                        </button>
+                    </div>
+
+                    <!-- Estado vazio compacto -->
+                    <div class="comanda-empty-bar" id="comanda-empty-bar">
+                        Toque nos itens do catálogo abaixo para montar a comanda.
+                    </div>
+
+                    <!-- Corpo expandido quando houver itens -->
+                    <div class="comanda-body" id="comanda-body" style="display:none;">
+                        <div class="cart-list" id="cart-items-list">
+                            <!-- Itens da comanda via JS -->
+                        </div>
+
+                        <div class="comanda-checkout-box">
+                            <div class="checkout-row-3">
+                                <div class="field">
+                                    <label for="checkout-customer">Cliente</label>
+                                    <select id="checkout-customer">
+                                        <!-- Clientes via JS -->
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="checkout-payment">Pagamento</label>
+                                    <select id="checkout-payment">
+                                        <option value="Pix">Pix</option>
+                                        <option value="Dinheiro">Dinheiro</option>
+                                        <option value="Cartão">Cartão</option>
+                                        <option value="Fiado">Fiado / Pendurar</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="checkout-discount">Desconto (R$)</label>
+                                    <input type="number" id="checkout-discount" step="0.01" min="0" placeholder="0,00" oninput="renderCart()">
+                                </div>
+                            </div>
+
+                            <div class="total-row">
+                                <span class="total-label">Total da Comanda</span>
+                                <span class="total-amount" id="cart-total-display">R$ 0,00</span>
+                            </div>
+
+                            <button type="button" class="btn btn-black" style="width:100%;" onclick="finalizeSale()">
+                                Finalizar Venda
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Catálogo de Produtos para Venda -->
+                <div class="catalog-header-label">Catálogo de Venda (Toque para adicionar)</div>
+                <div class="catalog-grid" id="pdv-catalog-grid">
+                    <!-- Cards via JS -->
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =========================================
+             ABA 2: PRODUTOS & CONTROLE DE CUSTO DE ESTOQUE
+             ========================================= -->
+        <section id="view-produtos" class="view-section">
+            <!-- Resumo de Investimento no Estoque -->
+            <div class="metrics-grid metrics-grid-3">
+                <div class="metric-card primary-black">
+                    <div class="metric-label">Total Gasto no Estoque</div>
+                    <div class="metric-value" id="stock-total-spent">R$ 0,00</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Unidades em Estoque</div>
+                    <div class="metric-value" id="stock-total-units">0 un.</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Produtos Cadastrados</div>
+                    <div class="metric-value" id="stock-total-skus">0</div>
+                </div>
+            </div>
+
+            <!-- Formulário de Cadastro de Estoque, Custo e Preço de Venda -->
+            <div class="surface-card">
+                <div class="section-top">
+                    <h2 class="section-heading">Cadastrar Produto (Estoque, Custo & Venda)</h2>
+                </div>
+                <form class="form-grid form-grid-6" onsubmit="handleAddProduct(event)">
+                    <div class="field">
+                        <label for="p-name">Nome do Produto</label>
+                        <input type="text" id="p-name" placeholder="Ex: Água Mineral 500ml" required>
+                    </div>
+                    <div class="field">
+                        <label for="p-cat">Categoria</label>
+                        <select id="p-cat">
+                            <!-- Sincronizado dinamicamente via JS -->
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="p-cost">Custo Un. (R$)</label>
+                        <input type="number" id="p-cost" step="0.01" min="0" placeholder="Custo compra" required>
+                    </div>
+                    <div class="field">
+                        <label for="p-price">Venda Un. (R$)</label>
+                        <input type="number" id="p-price" step="0.01" min="0.01" placeholder="Preço venda" required>
+                    </div>
+                    <div class="field">
+                        <label for="p-stock">Qtd. (Un.)</label>
+                        <input type="number" id="p-stock" min="1" placeholder="Ex: 50" required>
+                    </div>
+                    <button type="submit" class="btn btn-black">Adicionar</button>
+                </form>
+            </div>
+
+            <!-- Lista de Estoque com Custo Unitário e Total Gasto por Item -->
+            <div class="surface-card">
+                <div class="section-top">
+                    <h2 class="section-heading">Controle de Estoque & Gastos por Produto</h2>
+                </div>
+                <div class="item-list" id="products-manage-list">
+                    <!-- Lista via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             ABA 3: CLIENTES & CONTROLE DE FIADO
+             ========================================= -->
+        <section id="view-clientes" class="view-section">
+            <div class="surface-card">
+                <div class="section-top">
+                    <h2 class="section-heading">Cadastrar Cliente</h2>
+                </div>
+                <form class="form-grid form-grid-3" onsubmit="handleAddCustomer(event)">
+                    <div class="field">
+                        <label for="c-name">Nome Completo</label>
+                        <input type="text" id="c-name" placeholder="Ex: Mariana Costa" required>
+                    </div>
+                    <div class="field">
+                        <label for="c-phone">Telefone / WhatsApp</label>
+                        <input type="text" id="c-phone" placeholder="(41) 99999-0000">
+                    </div>
+                    <button type="submit" class="btn btn-black">Adicionar Cliente</button>
+                </form>
+            </div>
+
+            <div class="surface-card">
+                <div class="section-top">
+                    <h2 class="section-heading">Clientes & Contas a Receber</h2>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-black btn-sm" id="btn-charge-all" onclick="openChargeAllModal()" style="display:none;">
+                            Cobrar Todos (<span id="charge-all-count">0</span>)
+                        </button>
+                        <div class="segmented-filter">
+                            <button type="button" class="seg-btn active" id="filter-clients-all" onclick="setClientFilter('all')">
+                                Todos (<span id="count-clients-all">0</span>)
+                            </button>
+                            <button type="button" class="seg-btn" id="filter-clients-debt" onclick="setClientFilter('debt')">
+                                Devendo (<span id="count-clients-debt">0</span>)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="item-list" id="customers-manage-list">
+                    <!-- Lista via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             ABA 4: FINANÇAS DO EVENTO & GASTOS DE ESTOQUE
+             ========================================= -->
+        <section id="view-financas" class="view-section">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Receita Recebida</div>
+                    <div class="metric-value" id="fin-revenue">R$ 0,00</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">A Receber (Fiado)</div>
+                    <div class="metric-value" id="fin-receivable">R$ 0,00</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Despesas / Estoque</div>
+                    <div class="metric-value" id="fin-expenses">R$ 0,00</div>
+                </div>
+                <div class="metric-card primary-black">
+                    <div class="metric-label">Saldo em Caixa</div>
+                    <div class="metric-value" id="fin-balance">R$ 0,00</div>
+                </div>
+            </div>
+
+            <!-- Controle de Gastos do Estoque (Movido para Finanças) -->
+            <div class="surface-card">
+                <div class="section-top">
+                    <div>
+                        <h2 class="section-heading">Controle de Gastos do Estoque</h2>
+                        <p style="font-size:0.82rem; color:var(--ink-secondary); font-weight:600; margin-top:2px;">
+                            Investimento atual em estoque: <strong id="fin-stock-total-spent">R$ 0,00</strong> (<span id="fin-stock-total-units">0 un.</span>)
+                        </p>
+                    </div>
+                </div>
+                <div class="item-list" id="finance-stock-expenses-list">
+                    <!-- Gastos detalhados por produto via JS -->
+                </div>
+            </div>
+
+            <div class="surface-card">
+                <div class="section-top">
+                    <h2 class="section-heading">Lançamento Manual no Caixa</h2>
+                </div>
+                <form class="form-grid form-grid-4" onsubmit="handleAddTransaction(event)">
+                    <div class="field">
+                        <label for="t-desc">Descrição</label>
+                        <input type="text" id="t-desc" placeholder="Ex: Gelo extra, Taxa som..." required>
+                    </div>
+                    <div class="field">
+                        <label for="t-type">Tipo</label>
+                        <select id="t-type">
+                            <option value="expense">Saída (Despesa)</option>
+                            <option value="income">Entrada (Receita)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="t-amount">Valor (R$)</label>
+                        <input type="number" id="t-amount" step="0.01" min="0.01" placeholder="0,00" required>
+                    </div>
+                    <button type="submit" class="btn btn-black">Registrar</button>
+                </form>
+            </div>
+
+            <div class="surface-card">
+                <div class="section-top">
+                    <h2 class="section-heading">Extrato Financeiro</h2>
+                </div>
+                <div class="item-list" id="transactions-list">
+                    <!-- Lista via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================
+         NAVEGAÇÃO INFERIOR MOBILE (4 ABAS)
+         ========================================= -->
+    <nav class="mobile-bottom-nav" aria-label="Menu inferior">
+        <button class="mobile-nav-btn active" data-view="vendas" onclick="switchView('vendas')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Vendas</span>
+        </button>
+        <button class="mobile-nav-btn" data-view="produtos" onclick="switchView('produtos')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            <span>Estoque</span>
+        </button>
+        <button class="mobile-nav-btn" data-view="clientes" onclick="switchView('clientes')">
+            <span class="mobile-nav-badge" id="mobile-debt-count" style="display:none;">0</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Clientes</span>
+        </button>
+        <button class="mobile-nav-btn" data-view="financas" onclick="switchView('financas')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span>Finanças</span>
+        </button>
+    </nav>
+
+    <!-- =========================================
+         MODAL: NOVA CATEGORIA
+         ========================================= -->
+    <div class="modal-backdrop" id="category-modal" onclick="if(event.target === this) closeCategoryModal()">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="font-size:1.05rem; font-weight:800;">Nova Categoria</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeCategoryModal()">✕</button>
+            </div>
+            <form onsubmit="handleAddCategory(event)" style="display:flex; flex-direction:column; gap:12px;">
+                <div class="field">
+                    <label for="new-cat-name">Nome da Categoria</label>
+                    <input type="text" id="new-cat-name" placeholder="Ex: Sobremesas, Drinks, Porções..." required>
+                </div>
+                <button type="submit" class="btn btn-black">Criar Categoria</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================
+         MODAL: COBRAR TODOS OS DEVEDORES
+         ========================================= -->
+    <div class="modal-backdrop" id="charge-all-modal" onclick="if(event.target === this) closeChargeAllModal()">
+        <div class="modal-card" style="max-width:480px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="font-size:1.05rem; font-weight:800;">Cobrar Todos os Devedores</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeChargeAllModal()">✕</button>
+            </div>
+            <p id="charge-all-summary" style="font-size:0.85rem; color:var(--ink-secondary); font-weight:600;"></p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-black btn-sm" style="flex:1;" onclick="copyAllDebtorsSummary()">
+                    Copiar Lista Geral
+                </button>
+            </div>
+            <div class="item-list" id="charge-all-list" style="max-height:300px; overflow-y:auto;">
+                <!-- Lista rápida de disparo via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         MODAL: PERSONALIZAR NOME DA LOJA
+         ========================================= -->
+    <div class="modal-backdrop" id="store-modal" onclick="if(event.target === this) closeStoreModal()">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="font-size:1.05rem; font-weight:800;">Personalizar Loja / Evento</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeStoreModal()">✕</button>
+            </div>
+            <form onsubmit="handleSaveStoreSettings(event)" style="display:flex; flex-direction:column; gap:12px;">
+                <div class="field">
+                    <label for="store-name-input">Nome da Loja ou Barraca</label>
+                    <input type="text" id="store-name-input" maxlength="36" placeholder="Ex: Bar do Zé, Cantina Central..." required>
+                </div>
+                <div class="field">
+                    <label for="store-subtitle-input">Subtítulo / Nome do Evento (Opcional)</label>
+                    <input type="text" id="store-subtitle-input" maxlength="48" placeholder="Ex: Festival de Verão 2026">
+                </div>
+                <button type="submit" class="btn btn-black">Salvar Nome</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================
+         MODAL: RECEBER / QUITAR DÍVIDA (PARCIAL OU TOTAL)
+         ========================================= -->
+    <div class="modal-backdrop" id="settle-modal" onclick="if(event.target === this) closeSettleModal()">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="font-size:1.05rem; font-weight:800;">Receber Pagamento de Dívida</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeSettleModal()">✕</button>
+            </div>
+
+            <div class="settle-summary-box">
+                <div>
+                    <div style="font-size:0.75rem; font-weight:700; color:var(--ink-secondary); text-transform:uppercase;">Cliente</div>
+                    <div id="settle-client-name" style="font-size:0.98rem; font-weight:800;">—</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:0.75rem; font-weight:700; color:var(--ink-secondary); text-transform:uppercase;">Saldo Devedor</div>
+                    <div id="settle-current-debt" style="font-size:1.15rem; font-weight:800;">R$ 0,00</div>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Atalhos Rápidos</label>
+                <div class="quick-pct-row">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="applyDebtPercentage(0.25)">25%</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="applyDebtPercentage(0.50)">50%</button>
+                    <button type="button" class="btn btn-black btn-sm" onclick="applyDebtPercentage(1)">Quitar Tudo (100%)</button>
+                </div>
+            </div>
+
+            <div class="checkout-row-inputs">
+                <div class="field">
+                    <label for="settle-amount">Valor a Pagar (R$)</label>
+                    <input type="number" id="settle-amount" class="settle-input-lg" step="0.01" min="0.01" placeholder="0,00" oninput="updateSettlePreview()">
+                </div>
+                <div class="field">
+                    <label for="settle-method">Forma Recebimento</label>
+                    <select id="settle-method" style="min-height:50px;">
+                        <option value="Pix">Pix</option>
+                        <option value="Dinheiro">Dinheiro</option>
+                        <option value="Cartão">Cartão</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settle-summary-box" style="background:#ffffff;">
+                <span style="font-size:0.82rem; font-weight:700; color:var(--ink-secondary);">Saldo Restante após pagamento:</span>
+                <span id="settle-remaining-preview" style="font-size:0.95rem; font-weight:800;">R$ 0,00</span>
+            </div>
+
+            <button type="button" class="btn btn-black" style="width:100%;" onclick="confirmSettleDebt()">
+                Confirmar Recebimento
+            </button>
+        </div>
+    </div>
+
+    <!-- TOAST DE FEEDBACK -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        /* =========================================
+           ESTADO E DADOS INICIAIS
+           ========================================= */
+        const STORAGE_KEY = 'eventflow_pdv_bw_v4';
+
+        const initialSeed = {
+            storeName: 'EventFlow',
+            storeSubtitle: '',
+            categories: ['Bebidas', 'Lanches', 'Combos'],
+            products: [
+                { id: 1, name: 'Água Mineral 500ml', category: 'Bebidas', costPrice: 2.00, price: 5.00, stock: 50 },
+                { id: 2, name: 'Refrigerante Lata', category: 'Bebidas', costPrice: 3.50, price: 8.00, stock: 45 },
+                { id: 3, name: 'Cerveja Long Neck', category: 'Bebidas', costPrice: 6.80, price: 14.00, stock: 60 },
+                { id: 4, name: 'Hambúrguer Artesanal', category: 'Lanches', costPrice: 12.50, price: 28.00, stock: 25 },
+                { id: 5, name: 'Porção de Batata', category: 'Lanches', costPrice: 8.00, price: 18.00, stock: 20 },
+                { id: 6, name: 'Combo Burger + Refri', category: 'Combos', costPrice: 16.00, price: 34.00, stock: 15 }
+            ],
+            customers: [
+                { id: 101, name: 'Lucas Almeida', phone: '(41) 99812-3344', totalSpent: 84.00, debt: 28.00 },
+                { id: 102, name: 'Mariana Costa', phone: '(41) 99745-8811', totalSpent: 52.00, debt: 0 },
+                { id: 103, name: 'Rafael Mendes', phone: '(41) 99123-7700', totalSpent: 42.00, debt: 42.00 }
+            ],
+            transactions: [
+                { id: 1001, type: 'income', desc: 'Vendas iniciais (Pix)', amount: 108.00, date: '10:15' },
+                { id: 1002, type: 'expense', desc: 'Compra inicial de estoque', amount: 1378.00, date: '08:30' }
+            ]
+        };
+
+        let state = loadState();
+        let cart = [];
+        let activeCategory = 'Todos';
+        let clientFilter = 'all';
+        let settlingCustomerId = null;
+        let cloudSyncTimer = null;
+
+        function isBackendConfigured() {
+            return Boolean(
+                BACKEND_DB_CONFIG.url &&
+                BACKEND_DB_CONFIG.publicKey &&
+                BACKEND_DB_CONFIG.storeId
+            );
+        }
+
+        function getBackendHeaders() {
+            return {
+                'apikey': BACKEND_DB_CONFIG.publicKey,
+                'Authorization': `Bearer ${BACKEND_DB_CONFIG.publicKey}`,
+                'Content-Type': 'application/json',
+                'Prefer': 'resolution=merge-duplicates,return=minimal'
+            };
+        }
+
+        async function syncStateToBackend() {
+            if (!isBackendConfigured()) return;
+
+            const baseUrl = BACKEND_DB_CONFIG.url.replace(/\/+$/, '');
+            const storeId = BACKEND_DB_CONFIG.storeId;
+            const headers = getBackendHeaders();
+
+            try {
+                // 1. Atualiza dados da loja
+                await fetch(`${baseUrl}/rest/v1/stores?on_conflict=id`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        id: storeId,
+                        name: state.storeName || 'EventFlow',
+                        subtitle: state.storeSubtitle || '',
+                        updated_at: new Date().toISOString()
+                    })
+                });
+
+                // 2. Sincroniza categorias
+                if (state.categories.length > 0) {
+                    await fetch(`${baseUrl}/rest/v1/categories?on_conflict=store_id,name`, {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify(state.categories.map(name => ({ store_id: storeId, name })))
+                    });
+                }
+
+                // 3. Sincroniza produtos e estoque
+                if (state.products.length > 0) {
+                    await fetch(`${baseUrl}/rest/v1/products?on_conflict=id`, {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify(state.products.map(p => ({
+                            id: p.id,
+                            store_id: storeId,
+                            name: p.name,
+                            category: p.category,
+                            cost_price: p.costPrice || 0,
+                            sale_price: p.price || 0,
+                            stock: p.stock || 0
+                        })))
+                    });
+                }
+
+                // 4. Sincroniza clientes e dívidas
+                if (state.customers.length > 0) {
+                    await fetch(`${baseUrl}/rest/v1/customers?on_conflict=id`, {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify(state.customers.map(c => ({
+                            id: c.id,
+                            store_id: storeId,
+                            name: c.name,
+                            phone: c.phone || '',
+                            total_spent: c.totalSpent || 0,
+                            debt: c.debt || 0
+                        })))
+                    });
+                }
+
+                // 5. Sincroniza transações financeiras
+                if (state.transactions.length > 0) {
+                    await fetch(`${baseUrl}/rest/v1/transactions?on_conflict=id`, {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify(state.transactions.map(t => ({
+                            id: t.id,
+                            store_id: storeId,
+                            type: t.type,
+                            description: t.desc,
+                            amount: t.amount || 0,
+                            recorded_time: t.date || ''
+                        })))
+                    });
+                }
+            } catch (err) {
+                console.error('Erro na sincronização com o back-end:', err);
+            }
+        }
+
+        async function loadStateFromBackend() {
+            if (!isBackendConfigured()) return;
+
+            const baseUrl = BACKEND_DB_CONFIG.url.replace(/\/+$/, '');
+            const storeId = encodeURIComponent(BACKEND_DB_CONFIG.storeId);
+            const headers = {
+                'apikey': BACKEND_DB_CONFIG.publicKey,
+                'Authorization': `Bearer ${BACKEND_DB_CONFIG.publicKey}`,
+                'Accept': 'application/json'
+            };
+
+            try {
+                const [storeRes, catRes, prodRes, custRes, txRes] = await Promise.all([
+                    fetch(`${baseUrl}/rest/v1/stores?id=eq.${storeId}`, { headers }),
+                    fetch(`${baseUrl}/rest/v1/categories?store_id=eq.${storeId}`, { headers }),
+                    fetch(`${baseUrl}/rest/v1/products?store_id=eq.${storeId}`, { headers }),
+                    fetch(`${baseUrl}/rest/v1/customers?store_id=eq.${storeId}`, { headers }),
+                    fetch(`${baseUrl}/rest/v1/transactions?store_id=eq.${storeId}`, { headers })
+                ]);
+
+                if (!storeRes.ok) return;
+
+                const [stores, categories, products, customers, transactions] = await Promise.all([
+                    storeRes.json(),
+                    catRes.json(),
+                    prodRes.json(),
+                    custRes.json(),
+                    txRes.json()
+                ]);
+
+                if (stores.length > 0) {
+                    state.storeName = stores[0].name || state.storeName;
+                    state.storeSubtitle = stores[0].subtitle || '';
+                }
+                if (Array.isArray(categories) && categories.length > 0) {
+                    state.categories = categories.map(c => c.name);
+                }
+                if (Array.isArray(products) && products.length > 0) {
+                    state.products = products.map(p => ({
+                        id: Number(p.id),
+                        name: p.name,
+                        category: p.category,
+                        costPrice: Number(p.cost_price),
+                        price: Number(p.sale_price),
+                        stock: Number(p.stock)
+                    }));
+                }
+                if (Array.isArray(customers) && customers.length > 0) {
+                    state.customers = customers.map(c => ({
+                        id: Number(c.id),
+                        name: c.name,
+                        phone: c.phone || '',
+                        totalSpent: Number(c.total_spent),
+                        debt: Number(c.debt)
+                    }));
+                }
+                if (Array.isArray(transactions) && transactions.length > 0) {
+                    state.transactions = transactions
+                        .sort((a, b) => Number(b.id) - Number(a.id))
+                        .map(t => ({
+                            id: Number(t.id),
+                            type: t.type,
+                            desc: t.description,
+                            amount: Number(t.amount),
+                            date: t.recorded_time
+                        }));
+                }
+
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                renderAll();
+            } catch (err) {
+                console.error('Erro ao carregar dados do back-end:', err);
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        ...JSON.parse(JSON.stringify(initialSeed)),
+                        ...parsed
+                    };
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(initialSeed));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+
+            if (isBackendConfigured()) {
+                clearTimeout(cloudSyncTimer);
+                cloudSyncTimer = setTimeout(() => {
+                    syncStateToBackend();
+                }, 500);
+            }
+        }
+
+        function roundCurrency(val) {
+            return Math.round((Number(val) + Number.EPSILON) * 100) / 100;
+        }
+
+        function money(val) {
+            return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function nowTime() {
+            const d = new Date();
+            return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function toast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+        }
+
+        /* =========================================
+           NAVEGAÇÃO ENTRE ABAS
+           ========================================= */
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(sec => {
+                sec.classList.toggle('active', sec.id === `view-${viewName}`);
+            });
+            document.querySelectorAll('.nav-tab, .mobile-nav-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.view === viewName);
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetDemoData() {
+            state = JSON.parse(JSON.stringify(initialSeed));
+            cart = [];
+            activeCategory = 'Todos';
+            saveState();
+            renderAll();
+            toast('Dados de exemplo restaurados!');
+        }
+
+        /* =========================================
+           PERSONALIZAÇÃO DO NOME DA LOJA
+           ========================================= */
+        function renderStoreBranding() {
+            const name = (state.storeName || 'EventFlow').trim();
+            const sub = (state.storeSubtitle || '').trim();
+            document.getElementById('header-store-name').textContent = name;
+            const subEl = document.getElementById('header-store-subtitle');
+            if (sub) {
+                subEl.textContent = sub;
+                subEl.style.display = 'block';
+            } else {
+                subEl.style.display = 'none';
+            }
+            document.title = `${name} — PDV & Gestão`;
+        }
+
+        function openStoreModal() {
+            document.getElementById('store-name-input').value = state.storeName || 'EventFlow';
+            document.getElementById('store-subtitle-input').value = state.storeSubtitle || '';
+            document.getElementById('store-modal').classList.add('open');
+        }
+
+        function closeStoreModal() {
+            document.getElementById('store-modal').classList.remove('open');
+        }
+
+        function handleSaveStoreSettings(e) {
+            e.preventDefault();
+            const name = document.getElementById('store-name-input').value.trim() || 'EventFlow';
+            const sub = document.getElementById('store-subtitle-input').value.trim();
+            state.storeName = name;
+            state.storeSubtitle = sub;
+            saveState();
+            renderStoreBranding();
+            closeStoreModal();
+            toast('Nome da loja atualizado!');
+        }
+
+        /* =========================================
+           CATEGORIAS DINÂMICAS
+           ========================================= */
+        function openCategoryModal() {
+            document.getElementById('new-cat-name').value = '';
+            document.getElementById('category-modal').classList.add('open');
+            setTimeout(() => document.getElementById('new-cat-name').focus(), 50);
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('category-modal').classList.remove('open');
+        }
+
+        function handleAddCategory(e) {
+            e.preventDefault();
+            const rawName = document.getElementById('new-cat-name').value.trim();
+            if (!rawName) return;
+
+            if (state.categories.some(c => c.toLowerCase() === rawName.toLowerCase())) {
+                toast('Essa categoria já existe!');
+                return;
+            }
+
+            state.categories.push(rawName);
+            activeCategory = rawName;
+            saveState();
+            closeCategoryModal();
+            renderAll();
+            toast(`Categoria "${rawName}" criada!`);
+        }
+
+        function deleteCategory(catName) {
+            if (state.categories.length <= 1) {
+                toast('Mantenha pelo menos uma categoria.');
+                return;
+            }
+            const fallback = state.categories.find(c => c !== catName) || 'Geral';
+            state.categories = state.categories.filter(c => c !== catName);
+            state.products.forEach(p => {
+                if (p.category === catName) p.category = fallback;
+            });
+            if (activeCategory === catName) activeCategory = 'Todos';
+            saveState();
+            renderAll();
+            toast(`Categoria "${catName}" excluída.`);
+        }
+
+        function syncCategorySelects() {
+            const sel = document.getElementById('p-cat');
+            if (!sel) return;
+            sel.innerHTML = state.categories
+                .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+                .join('');
+        }
+
+        /* =========================================
+           PDV: CATÁLOGO E COMANDA
+           ========================================= */
+        function setCategoryFilter(cat) {
+            activeCategory = cat;
+            renderPDV();
+        }
+
+        function renderPDV() {
+            const catBar = document.getElementById('pdv-categories');
+            const allChip = `
+                <div class="cat-chip-group ${activeCategory === 'Todos' ? 'active' : ''}">
+                    <button type="button" class="cat-chip-btn" onclick="setCategoryFilter('Todos')">Todos</button>
+                </div>
+            `;
+            const catChips = state.categories.map(cat => `
+                <div class="cat-chip-group ${activeCategory === cat ? 'active' : ''}">
+                    <button type="button" class="cat-chip-btn" onclick="setCategoryFilter('${escapeHtml(cat)}')">${escapeHtml(cat)}</button>
+                    <button type="button" class="cat-del-btn" onclick="deleteCategory('${escapeHtml(cat)}')" title="Excluir categoria">×</button>
+                </div>
+            `).join('');
+            catBar.innerHTML = allChip + catChips;
+
+            const grid = document.getElementById('pdv-catalog-grid');
+            const filtered = activeCategory === 'Todos'
+                ? state.products
+                : state.products.filter(p => p.category === activeCategory);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;">Nenhum produto nesta categoria.</div>`;
+            } else {
+                grid.innerHTML = filtered.map(prod => {
+                    const inCart = cart.find(c => c.id === prod.id);
+                    const qtyInCart = inCart ? inCart.qty : 0;
+                    const outOfStock = prod.stock <= 0;
+                    return `
+                        <button type="button"
+                            class="catalog-card ${qtyInCart > 0 ? 'in-cart' : ''} ${outOfStock ? 'out-of-stock' : ''}"
+                            onclick="addToCart(${prod.id})">
+                            ${qtyInCart > 0 ? `<span class="card-in-cart-badge">${qtyInCart} na comanda</span>` : ''}
+                            <div>
+                                <div class="card-cat">${escapeHtml(prod.category)}</div>
+                                <div class="card-name">${escapeHtml(prod.name)}</div>
+                            </div>
+                            <div class="card-bottom">
+                                <span class="card-price">${money(prod.price)}</span>
+                                <span class="card-stock">${outOfStock ? 'Esgotado' : `${prod.stock} un.`}</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            renderCart();
+        }
+
+        function addToCart(productId) {
+            const prod = state.products.find(p => p.id === productId);
+            if (!prod || prod.stock <= 0) return;
+
+            const existing = cart.find(c => c.id === productId);
+            if (existing) {
+                if (existing.qty >= prod.stock) {
+                    toast(`Estoque máximo atingido (${prod.stock} un.)`);
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
+            }
+            renderPDV();
+        }
+
+        function updateCartQty(productId, delta) {
+            const idx = cart.findIndex(c => c.id === productId);
+            if (idx === -1) return;
+
+            const prod = state.products.find(p => p.id === productId);
+            const nextQty = cart[idx].qty + delta;
+
+            if (nextQty <= 0) {
+                cart.splice(idx, 1);
+            } else if (prod && nextQty > prod.stock) {
+                toast(`Apenas ${prod.stock} un. disponíveis`);
+                return;
+            } else {
+                cart[idx].qty = nextQty;
+            }
+            renderPDV();
+        }
+
+        function clearCart() {
+            cart = [];
+            const discInput = document.getElementById('checkout-discount');
+            if (discInput) discInput.value = '';
+            renderPDV();
+        }
+
+        function renderCart() {
+            const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
+            document.getElementById('comanda-items-count').textContent = `${totalItems} ${totalItems === 1 ? 'item' : 'itens'}`;
+
+            const emptyBar = document.getElementById('comanda-empty-bar');
+            const body = document.getElementById('comanda-body');
+            const clearBtn = document.getElementById('btn-clear-cart');
+
+            if (cart.length === 0) {
+                emptyBar.style.display = 'block';
+                body.style.display = 'none';
+                clearBtn.style.display = 'none';
+                return;
+            }
+
+            emptyBar.style.display = 'none';
+            body.style.display = 'grid';
+            clearBtn.style.display = 'inline-block';
+
+            const custSel = document.getElementById('checkout-customer');
+            const prevCust = custSel.value;
+            custSel.innerHTML = `<option value="">Cliente Avulso</option>` + state.customers.map(c =>
+                `<option value="${c.id}">${escapeHtml(c.name)}${c.debt > 0 ? ` (Deve ${money(c.debt)})` : ''}</option>`
+            ).join('');
+            if (prevCust) custSel.value = prevCust;
+
+            const list = document.getElementById('cart-items-list');
+            list.innerHTML = cart.map(item => `
+                <div class="cart-row">
+                    <div class="cart-row-info">
+                        <div class="cart-row-name">${escapeHtml(item.name)}</div>
+                        <div class="cart-row-sub">${money(item.price)} un. · Subtotal: ${money(item.price * item.qty)}</div>
+                    </div>
+                    <div class="qty-stepper">
+                        <button type="button" class="qty-btn" onclick="updateCartQty(${item.id}, -1)">−</button>
+                        <span class="qty-val">${item.qty}</span>
+                        <button type="button" class="qty-btn" onclick="updateCartQty(${item.id}, 1)">+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            const subtotal = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+            const discount = Math.max(0, parseFloat(document.getElementById('checkout-discount').value) || 0);
+            const finalTotal = Math.max(0, roundCurrency(subtotal - discount));
+            document.getElementById('cart-total-display').textContent = money(finalTotal);
+        }
+
+        function finalizeSale() {
+            if (cart.length === 0) return;
+
+            const customerId = Number(document.getElementById('checkout-customer').value) || null;
+            const payment = document.getElementById('checkout-payment').value;
+            const discount = Math.max(0, parseFloat(document.getElementById('checkout-discount').value) || 0);
+
+            if (payment === 'Fiado' && !customerId) {
+                toast('Selecione um cliente cadastrado para vender no Fiado!');
+                return;
+            }
+
+            const subtotal = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+            const total = Math.max(0, roundCurrency(subtotal - discount));
+
+            cart.forEach(item => {
+                const prod = state.products.find(p => p.id === item.id);
+                if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
+            });
+
+            const customer = customerId ? state.customers.find(c => c.id === customerId) : null;
+            const itemsSummary = cart.map(i => `${i.qty}x ${i.name}`).join(', ');
+
+            if (customer) {
+                customer.totalSpent = roundCurrency((customer.totalSpent || 0) + total);
+                if (payment === 'Fiado') {
+                    customer.debt = roundCurrency((customer.debt || 0) + total);
+                }
+            }
+
+            if (payment !== 'Fiado') {
+                state.transactions.unshift({
+                    id: Date.now(),
+                    type: 'income',
+                    desc: `Venda (${payment})${customer ? ` — ${customer.name}` : ''}: ${itemsSummary}`,
+                    amount: total,
+                    date: nowTime()
+                });
+            }
+
+            cart = [];
+            document.getElementById('checkout-discount').value = '';
+            saveState();
+            renderAll();
+            toast(payment === 'Fiado'
+                ? `Pendurado ${money(total)} para ${customer.name}!`
+                : `Venda de ${money(total)} concluída!`);
+        }
+
+        /* =========================================
+           PRODUTOS & ESTOQUE (COM LANÇAMENTO AUTOMÁTICO EM FINANÇAS)
+           ========================================= */
+        function handleAddProduct(e) {
+            e.preventDefault();
+            const name = document.getElementById('p-name').value.trim();
+            const category = document.getElementById('p-cat').value;
+            const costPrice = parseFloat(document.getElementById('p-cost').value);
+            const price = parseFloat(document.getElementById('p-price').value);
+            const stock = parseInt(document.getElementById('p-stock').value, 10);
+
+            if (!name || isNaN(costPrice) || isNaN(price) || isNaN(stock) || stock < 1) return;
+
+            const roundedCost = roundCurrency(costPrice);
+            const totalStockExpense = roundCurrency(roundedCost * stock);
+
+            state.products.unshift({
+                id: Date.now(),
+                name,
+                category,
+                costPrice: roundedCost,
+                price: roundCurrency(price),
+                stock
+            });
+
+            if (totalStockExpense > 0) {
+                state.transactions.unshift({
+                    id: Date.now() + 1,
+                    type: 'expense',
+                    desc: `Compra Estoque — ${name} (${stock} un. × ${money(roundedCost)})`,
+                    amount: totalStockExpense,
+                    date: nowTime()
+                });
+            }
+
+            e.target.reset();
+            saveState();
+            renderAll();
+            toast(`Produto "${name}" adicionado ao estoque!`);
+        }
+
+        function adjustStock(id, delta) {
+            const prod = state.products.find(p => p.id === id);
+            if (!prod) return;
+
+            prod.stock = Math.max(0, prod.stock + delta);
+
+            if (delta > 0 && (prod.costPrice || 0) > 0) {
+                const restockCost = roundCurrency(prod.costPrice * delta);
+                state.transactions.unshift({
+                    id: Date.now(),
+                    type: 'expense',
+                    desc: `Reposição Estoque — ${prod.name} (+${delta} un.)`,
+                    amount: restockCost,
+                    date: nowTime()
+                });
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        function deleteProduct(id) {
+            state.products = state.products.filter(p => p.id !== id);
+            cart = cart.filter(c => c.id !== id);
+            saveState();
+            renderAll();
+            toast('Produto removido');
+        }
+
+        function renderProductsManage() {
+            const totalSpent = state.products.reduce((acc, p) => acc + ((p.costPrice || 0) * p.stock), 0);
+            const totalUnits = state.products.reduce((acc, p) => acc + p.stock, 0);
+
+            document.getElementById('stock-total-spent').textContent = money(totalSpent);
+            document.getElementById('stock-total-units').textContent = `${totalUnits} un.`;
+            document.getElementById('stock-total-skus').textContent = state.products.length;
+
+            const list = document.getElementById('products-manage-list');
+            if (state.products.length === 0) {
+                list.innerHTML = `<div class="empty-box">Nenhum produto cadastrado no estoque.</div>`;
+                return;
+            }
+
+            list.innerHTML = state.products.map(p => {
+                const itemTotalCost = roundCurrency((p.costPrice || 0) * p.stock);
+                return `
+                    <div class="list-row">
+                        <div class="row-main">
+                            <div class="row-title">
+                                <span>${escapeHtml(p.name)}</span>
+                                <span class="mono-tag">${escapeHtml(p.category)}</span>
+                            </div>
+                            <div class="row-meta">
+                                Custo Un.: <strong>${money(p.costPrice || 0)}</strong> · Venda Un.: <strong>${money(p.price)}</strong> · Em estoque: <strong>${p.stock} un.</strong>
+                            </div>
+                        </div>
+                        <div class="cost-subtotal-box">
+                            <div class="cost-subtotal-label">Investido</div>
+                            <div class="cost-subtotal-value">${money(itemTotalCost)}</div>
+                        </div>
+                        <div class="row-actions">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="adjustStock(${p.id}, -1)">-1</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="adjustStock(${p.id}, 1)">+1</button>
+                            <button type="button" class="btn btn-black btn-sm" onclick="adjustStock(${p.id}, 10)">+10</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="deleteProduct(${p.id})" title="Excluir">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* =========================================
+           CLIENTES, COBRANÇA WHATSAPP/LIGAÇÃO E QUITAÇÃO
+           ========================================= */
+        function setClientFilter(filter) {
+            clientFilter = filter;
+            document.getElementById('filter-clients-all').classList.toggle('active', filter === 'all');
+            document.getElementById('filter-clients-debt').classList.toggle('active', filter === 'debt');
+            renderCustomers();
+        }
+
+        function handleAddCustomer(e) {
+            e.preventDefault();
+            const name = document.getElementById('c-name').value.trim();
+            const phone = document.getElementById('c-phone').value.trim();
+            if (!name) return;
+
+            state.customers.unshift({
+                id: Date.now(),
+                name,
+                phone,
+                totalSpent: 0,
+                debt: 0
+            });
+            e.target.reset();
+            saveState();
+            renderAll();
+            toast(`Cliente "${name}" cadastrado!`);
+        }
+
+        function sanitizePhone(phone) {
+            const digits = String(phone || '').replace(/\D/g, '');
+            if (!digits) return '';
+            return digits.startsWith('55') ? digits : `55${digits}`;
+        }
+
+        function buildWhatsAppLink(customer) {
+            const phone = sanitizePhone(customer.phone);
+            const store = state.storeName || 'EventFlow';
+            const text = encodeURIComponent(
+                `Olá ${customer.name}, tudo bem? Passando para lembrar do seu saldo pendente de ${money(customer.debt)} na *${store}*.`
+            );
+            return phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+        }
+
+        function buildTelLink(customer) {
+            const digits = String(customer.phone || '').replace(/\D/g, '');
+            return digits ? `tel:${digits}` : '';
+        }
+
+        function renderCustomers() {
+            const debtors = state.customers.filter(c => (c.debt || 0) > 0);
+            const debtCount = debtors.length;
+
+            document.getElementById('count-clients-all').textContent = state.customers.length;
+            document.getElementById('count-clients-debt').textContent = debtCount;
+
+            const deskBadge = document.getElementById('desktop-debt-count');
+            const mobBadge = document.getElementById('mobile-debt-count');
+            deskBadge.style.display = debtCount > 0 ? 'inline-block' : 'none';
+            mobBadge.style.display = debtCount > 0 ? 'inline-block' : 'none';
+            deskBadge.textContent = debtCount;
+            mobBadge.textContent = debtCount;
+
+            const chargeAllBtn = document.getElementById('btn-charge-all');
+            if (debtCount > 0) {
+                chargeAllBtn.style.display = 'inline-flex';
+                document.getElementById('charge-all-count').textContent = debtCount;
+            } else {
+                chargeAllBtn.style.display = 'none';
+            }
+
+            const visible = clientFilter === 'debt' ? debtors : state.customers;
+            const list = document.getElementById('customers-manage-list');
+
+            if (visible.length === 0) {
+                list.innerHTML = `<div class="empty-box">${clientFilter === 'debt' ? 'Nenhum cliente devendo no momento!' : 'Nenhum cliente cadastrado.'}</div>`;
+                return;
+            }
+
+            list.innerHTML = visible.map(c => {
+                const hasDebt = (c.debt || 0) > 0;
+                const telHref = buildTelLink(c);
+                return `
+                    <div class="list-row ${hasDebt ? 'debt-highlight' : ''}">
+                        <div class="row-main">
+                            <div class="row-title">
+                                <span>${escapeHtml(c.name)}</span>
+                                ${hasDebt
+                                    ? `<span class="mono-tag filled">Deve ${money(c.debt)}</span>`
+                                    : `<span class="mono-tag">Em dia</span>`}
+                            </div>
+                            <div class="row-meta">
+                                ${c.phone ? `Tel: ${escapeHtml(c.phone)} · ` : ''}Total consumido: <strong>${money(c.totalSpent || 0)}</strong>
+                            </div>
+                        </div>
+                        <div class="row-actions">
+                            ${hasDebt ? `
+                                <a class="btn btn-outline btn-sm" style="text-decoration:none;" href="${buildWhatsAppLink(c)}" target="_blank" rel="noopener">WhatsApp</a>
+                                ${telHref ? `<a class="btn btn-outline btn-sm" style="text-decoration:none;" href="${telHref}">Ligar</a>` : ''}
+                                <button type="button" class="btn btn-black btn-sm" onclick="openSettleModal(${c.id})">Quitar / Receber</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openChargeAllModal() {
+            const debtors = state.customers.filter(c => (c.debt || 0) > 0);
+            const totalDebt = debtors.reduce((acc, c) => acc + c.debt, 0);
+            document.getElementById('charge-all-summary').textContent =
+                `${debtors.length} ${debtors.length === 1 ? 'cliente devendo' : 'clientes devendo'} um total de ${money(totalDebt)}.`;
+
+            document.getElementById('charge-all-list').innerHTML = debtors.map(c => {
+                const telHref = buildTelLink(c);
+                return `
+                    <div class="list-row">
+                        <div class="row-main">
+                            <div class="row-title">${escapeHtml(c.name)}</div>
+                            <div class="row-meta">Dívida: <strong>${money(c.debt)}</strong>${c.phone ? ` · ${escapeHtml(c.phone)}` : ''}</div>
+                        </div>
+                        <div class="row-actions">
+                            <a class="btn btn-black btn-sm" style="text-decoration:none;" href="${buildWhatsAppLink(c)}" target="_blank" rel="noopener">WhatsApp</a>
+                            ${telHref ? `<a class="btn btn-outline btn-sm" style="text-decoration:none;" href="${telHref}">Ligar</a>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('charge-all-modal').classList.add('open');
+        }
+
+        function closeChargeAllModal() {
+            document.getElementById('charge-all-modal').classList.remove('open');
+        }
+
+        function copyAllDebtorsSummary() {
+            const debtors = state.customers.filter(c => (c.debt || 0) > 0);
+            const total = debtors.reduce((acc, c) => acc + c.debt, 0);
+            const lines = [
+                `*Pendências — ${state.storeName || 'EventFlow'}*`,
+                ...debtors.map(c => `• ${c.name}: ${money(c.debt)}`),
+                `Total a receber: ${money(total)}`
+            ].join('\n');
+
+            const ta = document.createElement('textarea');
+            ta.value = lines;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            toast('Resumo dos devedores copiado!');
+        }
+
+        function openSettleModal(customerId) {
+            const customer = state.customers.find(c => c.id === customerId);
+            if (!customer || (customer.debt || 0) <= 0) return;
+
+            settlingCustomerId = customerId;
+            document.getElementById('settle-client-name').textContent = customer.name;
+            document.getElementById('settle-current-debt').textContent = money(customer.debt);
+            document.getElementById('settle-amount').value = customer.debt.toFixed(2);
+            updateSettlePreview();
+            document.getElementById('settle-modal').classList.add('open');
+        }
+
+        function closeSettleModal() {
+            settlingCustomerId = null;
+            document.getElementById('settle-modal').classList.remove('open');
+        }
+
+        function applyDebtPercentage(pct) {
+            const customer = state.customers.find(c => c.id === settlingCustomerId);
+            if (!customer) return;
+            const amount = roundCurrency(customer.debt * pct);
+            document.getElementById('settle-amount').value = amount.toFixed(2);
+            updateSettlePreview();
+        }
+
+        function updateSettlePreview() {
+            const customer = state.customers.find(c => c.id === settlingCustomerId);
+            if (!customer) return;
+            const paying = Math.max(0, parseFloat(document.getElementById('settle-amount').value) || 0);
+            const remaining = Math.max(0, roundCurrency(customer.debt - paying));
+            document.getElementById('settle-remaining-preview').textContent = money(remaining);
+        }
+
+        function confirmSettleDebt() {
+            const customer = state.customers.find(c => c.id === settlingCustomerId);
+            if (!customer) return;
+
+            const paying = roundCurrency(parseFloat(document.getElementById('settle-amount').value) || 0);
+            const method = document.getElementById('settle-method').value;
+
+            if (paying <= 0) {
+                toast('Informe um valor maior que zero.');
+                return;
+            }
+            if (paying > customer.debt) {
+                toast('O valor não pode ser maior que a dívida.');
+                return;
+            }
+
+            customer.debt = Math.max(0, roundCurrency(customer.debt - paying));
+
+            state.transactions.unshift({
+                id: Date.now(),
+                type: 'income',
+                desc: `Recebimento Fiado (${method}) — ${customer.name}${customer.debt === 0 ? ' [Quitado]' : ' [Parcial]'}`,
+                amount: paying,
+                date: nowTime()
+            });
+
+            closeSettleModal();
+            saveState();
+            renderAll();
+            toast(`Recebido ${money(paying)} de ${customer.name}!`);
+        }
+
+        /* =========================================
+           FINANÇAS & GASTOS DO ESTOQUE
+           ========================================= */
+        function handleAddTransaction(e) {
+            e.preventDefault();
+            const desc = document.getElementById('t-desc').value.trim();
+            const type = document.getElementById('t-type').value;
+            const amount = roundCurrency(parseFloat(document.getElementById('t-amount').value));
+
+            if (!desc || isNaN(amount) || amount <= 0) return;
+
+            state.transactions.unshift({
+                id: Date.now(),
+                type,
+                desc,
+                amount,
+                date: nowTime()
+            });
+
+            e.target.reset();
+            saveState();
+            renderAll();
+            toast('Lançamento registrado no caixa!');
+        }
+
+        function renderFinances() {
+            const income = state.transactions
+                .filter(t => t.type === 'income')
+                .reduce((acc, t) => acc + t.amount, 0);
+
+            const expenses = state.transactions
+                .filter(t => t.type === 'expense')
+                .reduce((acc, t) => acc + t.amount, 0);
+
+            const receivable = state.customers
+                .reduce((acc, c) => acc + (c.debt || 0), 0);
+
+            const balance = roundCurrency(income - expenses);
+
+            document.getElementById('fin-revenue').textContent = money(income);
+            document.getElementById('fin-receivable').textContent = money(receivable);
+            document.getElementById('fin-expenses').textContent = money(expenses);
+            document.getElementById('fin-balance').textContent = money(balance);
+
+            const stockTotalSpent = state.products.reduce((acc, p) => acc + ((p.costPrice || 0) * p.stock), 0);
+            const stockTotalUnits = state.products.reduce((acc, p) => acc + p.stock, 0);
+            document.getElementById('fin-stock-total-spent').textContent = money(stockTotalSpent);
+            document.getElementById('fin-stock-total-units').textContent = `${stockTotalUnits} un.`;
+
+            const stockExpList = document.getElementById('finance-stock-expenses-list');
+            if (state.products.length === 0) {
+                stockExpList.innerHTML = `<div class="empty-box">Nenhum item em estoque.</div>`;
+            } else {
+                stockExpList.innerHTML = state.products.map(p => {
+                    const sub = roundCurrency((p.costPrice || 0) * p.stock);
+                    return `
+                        <div class="list-row">
+                            <div class="row-main">
+                                <div class="row-title">${escapeHtml(p.name)}</div>
+                                <div class="row-meta">${p.stock} un. × ${money(p.costPrice || 0)} (custo unitário)</div>
+                            </div>
+                            <div class="cost-subtotal-box">
+                                <div class="cost-subtotal-label">Custo em Estoque</div>
+                                <div class="cost-subtotal-value">${money(sub)}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const txList = document.getElementById('transactions-list');
+            if (state.transactions.length === 0) {
+                txList.innerHTML = `<div class="empty-box">Nenhuma movimentação registrada ainda.</div>`;
+                return;
+            }
+
+            txList.innerHTML = state.transactions.map(t => {
+                const isIncome = t.type === 'income';
+                return `
+                    <div class="list-row">
+                        <div class="row-main">
+                            <div class="row-title">
+                                <span class="mono-tag ${isIncome ? 'filled' : ''}">${isIncome ? 'Entrada' : 'Saída'}</span>
+                                <span>${escapeHtml(t.desc)}</span>
+                            </div>
+                            <div class="row-meta">Horário: ${escapeHtml(t.date || '')}</div>
+                        </div>
+                        <div style="font-size:1rem; font-weight:800;">
+                            ${isIncome ? '+' : '−'} ${money(t.amount)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* =========================================
+           INICIALIZAÇÃO
+           ========================================= */
+        function renderAll() {
+            renderStoreBranding();
+            syncCategorySelects();
+            renderPDV();
+            renderProductsManage();
+            renderCustomers();
+            renderFinances();
+        }
+
+        renderAll();
+        if (isBackendConfigured()) {
+            loadStateFromBackend();
+        }
+    </script>
+</body>
+</html>
